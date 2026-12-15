@@ -1,0 +1,19 @@
+{
+  "name": "mentor-allocation",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "check:db": "node check-db.js",
+    "create:coordinator": "node create-coordinator.js",
+    "seed:students": "node seed-students.js",
+    "seed:mentors": "node seed-mentors.js"
+  },
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "jsonwebtoken": "9.0.3",
+    "mongoose": "9.13.4"
+  }
+}

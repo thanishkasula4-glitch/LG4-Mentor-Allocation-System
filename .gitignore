@@ -1,0 +1,12 @@
+.env
+.env.*
+node_modules/
+frontend/dist/
+dist/
+*.log
+npm-debug.log*
+*.tmp
+*.temp
+test_*.js
+chrome-test-profile*/
+*profile*/
