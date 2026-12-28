@@ -1,6 +1,7 @@
 require("dotenv").config({ quiet: true });
 const dns = require("dns");
 const express = require("express");
+const path = require("path");
 const mongoose = require("mongoose");
 
 if (dns.getServers().every((server) => server === "127.0.0.1" || server === "::1")) {
@@ -13,6 +14,18 @@ const Student = require("./models/student");
 
 const app = express();
 app.use(express.json());
+
+// Hosted React frontend calls the same Express service via /api.
+app.get("/healthz", (request, response) => {
+  const ready = mongoose.connection.readyState === 1;
+  response.status(ready ? 200 : 503).json({ status: ready ? "ok" : "unavailable" });
+});
+app.use("/api", authRoutes, recordRoutes, (request, response) => {
+  response.status(404).json({ message: "Route not found" });
+});
+app.use(express.static(path.join(__dirname, "frontend", "dist")));
+
+// Preserve the existing API paths for local development and Postman.
 app.use(authRoutes);
 app.use(recordRoutes);
 
@@ -45,7 +58,8 @@ async function startServer() {
     await mongoose.connect(process.env.MONGODB_URL, { dbName: "mentor_allocation" });
     await User.init();
     await Student.init();
-    app.listen(3000, () => console.log("Mentor Allocation API running on port 3000"));
+    const port = Number(process.env.PORT || 3000);
+    app.listen(port, "0.0.0.0", () => console.log(`Mentor Allocation API running on port ${port}`));
   } catch (error) {
     console.error("Startup failed:", error.name);
     await mongoose.disconnect();
