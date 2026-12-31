@@ -15,6 +15,10 @@ A Node.js, Express, and MongoDB Atlas REST API for managing college students, me
 
 ```text
 Mentor-Allocation/
+├── controllers/
+│   ├── authController.js                    # Register, password hashing, login & JWT generation
+│   ├── mentorController.js                  # Mentor CRUD and shared assignment guard functions
+│   └── studentController.js                 # Student CRUD, validation & assignMentor allocation
 ├── middleware/
 │   └── auth.js                              # authenticateToken & coordinatorOnly middleware
 ├── models/
@@ -22,8 +26,8 @@ Mentor-Allocation/
 │   ├── student.js                           # Student Mongoose model (name, optional rollNo/className, mentor)
 │   └── user.js                              # User Mongoose model (email, password, role)
 ├── routes/
-│   ├── auth.js                              # POST /register and POST /login
-│   └── records.js                           # Student/Mentor CRUD and PUT /students/:id/mentor
+│   ├── auth.js                              # POST /register and POST /login route wiring
+│   └── records.js                           # Student/Mentor route definitions & RBAC middleware
 ├── .env                                     # Local environment variables (ignored by Git)
 ├── .gitignore                               # Excludes .env and node_modules/
 ├── check-db.js                              # MongoDB Atlas connectivity ping script
@@ -179,12 +183,12 @@ Both seed scripts are idempotent (re-running them skips existing records and avo
   - Interactive Chrome verification on `http://localhost:5173/` confirmed regular users see read-only Student/Mentor views (search, filter, and **View Mentees** enabled; `+ Add Student`, `+ Add Mentor`, `Edit`, `Delete`, `Actions` columns, and `Mentor Allocation` hidden), while coordinators see all CRUD and allocation controls.
   - Vite production build (`npm run build`) passed (`37` modules transformed) and `34` non-`.env` project files passed secret scanning with `0` leaks.
 - **Verified Core Behaviors:** MongoDB ping (`check-db.js`), registration (`201`/`409`/`400`), login & HS256 JWT verification (`200`/`401`), Student/Mentor CRUD & `rollNo`/`className` validation, 1-mentor-per-student and 8-mentee capacity rules (`200`/`409`), simultaneous 7→8 assignment concurrency guard (`200` + `409`), assigned mentor deletion block (`409`), and centralized `400`/`404`/`409`/`500` error handling without leaking secrets or stack traces.
-- **Single-Process Limitation:** This project runs as one Node.js server process. The in-memory `assignmentInProgress` guard in `routes/records.js` prevents overlapping assignment and mentor-deletion requests within that single process, not across multiple separate server processes.
+- **Single-Process Limitation:** This project runs as one Node.js server process. The shared in-memory `assignmentInProgress` guard (`isAssignmentBusy` / `setAssignmentBusy` in `controllers/mentorController.js`, shared with `assignMentor` in `controllers/studentController.js`) prevents overlapping assignment and mentor-deletion requests within that single process, not across multiple separate server processes.
 
-## Team Responsibilities (Assigned)
+## Team Responsibilities & Code Locations (Assigned)
 
-- **A. Naga Manikanta:** Server setup, MongoDB connection, user model, registration, and password hashing.
-- **Kai:** Login and JWT token generation.
-- **K. V. Chethan:** Authentication middleware and coordinator-only assignment.
-- **K. Prem Sai:** Student and mentor CRUD and one-mentor-per-student rule.
-- **D. Sriketh:** Validation, error handling, Postman testing, README, and maximum-eight-mentees rule.
+- **A. Naga Manikanta** *(Server setup, MongoDB connection, user model, registration, and password hashing)*: `server.js` (`startServer`, `configureDnsForAtlas`), `check-db.js`, `create-coordinator.js`, `models/user.js`, `controllers/authController.js` (`registerUser`, `isValidCredentials`), and `routes/auth.js`.
+- **Kai** *(Login and JWT token generation)*: `controllers/authController.js` (`loginUser`, `isValidCredentials`) and `routes/auth.js`.
+- **K. V. Chethan** *(Authentication middleware and coordinator-only authorization)*: `middleware/auth.js` (`authenticateToken`, `coordinatorOnly`) and middleware placement in `routes/records.js`.
+- **K. Prem Sai** *(Student and mentor CRUD and one-mentor-per-student rule)*: `models/student.js`, `models/mentor.js`, `controllers/studentController.js` (`getAllStudents`, `createStudent`, `getStudentById`, `updateStudent`, `deleteStudent`, `assignMentor`), `controllers/mentorController.js` (`getAllMentors`, `createMentor`, `getMentorById`, `updateMentor`, `deleteMentor`), and `routes/records.js`.
+- **D. Sriketh** *(Validation, error handling, Postman testing, README, and maximum-eight-mentees rule)*: `server.js` (404 handler & centralized error-handling middleware), `routes/records.js` (`validateRecordId`), `controllers/studentController.js` (`validateStudentData`, `MENTOR_CAPACITY = 8` check), `controllers/mentorController.js` (`validateMentorName`, `isAssignmentBusy`, `setAssignmentBusy`), `Mentor-Allocation.postman_collection.json`, and `README.md`.

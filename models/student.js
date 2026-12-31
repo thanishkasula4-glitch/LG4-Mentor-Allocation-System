@@ -1,23 +1,25 @@
 const mongoose = require("mongoose");
 
-const CLASS_NAMES = ["CSE GEN", "CSE MIML", "Normal CSE", "CSE COMTOM"];
-const ROLL_NO_PATTERN = /^252U1R\d{4}$/;
-
 const studentSchema = new mongoose.Schema({
-  name: { type: String, required: true, trim: true },
+  name: {
+    type: String,
+    required: true,
+    trim: true,
+  },
+  // Project-specific safeguard: sparse unique allows legacy students without rollNo.
   rollNo: {
     type: String,
     trim: true,
     uppercase: true,
     unique: true,
     sparse: true,
-    match: [ROLL_NO_PATTERN, "Roll number must match 252U1R followed by 4 digits"],
+    match: [/^252U1R\d{4}$/, "Roll number must match 252U1R followed by 4 digits"],
   },
   className: {
     type: String,
     trim: true,
     enum: {
-      values: CLASS_NAMES,
+      values: ["CSE GEN", "CSE MIML", "Normal CSE", "CSE COMTOM"],
       message: "Class name must be CSE GEN, CSE MIML, Normal CSE, or CSE COMTOM",
     },
   },
@@ -29,5 +31,3 @@ const studentSchema = new mongoose.Schema({
 });
 
 module.exports = mongoose.model("Student", studentSchema);
-module.exports.CLASS_NAMES = CLASS_NAMES;
-module.exports.ROLL_NO_PATTERN = ROLL_NO_PATTERN;
